@@ -4,6 +4,7 @@ from typing import ClassVar, Literal
 from transformers import TrainingArguments
 
 from halo.config_validation import ValidatedConfig, present, reject_non_default_args, require_finite, require_int
+from halo.configs.deletion_mask import DeletionMaskArguments
 from halo.configs.script_arguments import (
     CommonScriptArguments,
     CrossDocumentLinearAttentionArguments,
@@ -46,7 +47,7 @@ class DPOScriptArguments(VisionTrainingArguments, GenerationEvalArguments, Commo
 
 
 @dataclass
-class KTOScriptArguments(VisionTrainingArguments, CommonScriptArguments):
+class KTOScriptArguments(DeletionMaskArguments, VisionTrainingArguments, CommonScriptArguments):
     """KTO expects an *unpaired* dataset: each row is ``{prompt, completion, label}``, ``label`` a bool marking the
     completion desirable. TRL's KTOTrainer auto-templates conversational rows via ``processing_class``."""
 

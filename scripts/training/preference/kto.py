@@ -5,6 +5,7 @@ is not supported (full-sequence log-prob pooling + KL reference term). Under EP/
 ``precompute_ref_log_probs``; PP runs text-only ``apo_zero_unpaired`` full fine-tuning with
 ``precompute_ref_log_probs`` only."""
 
+import torch
 from trl import KTOConfig
 
 from halo.config_validation import reject_unsupported_args
@@ -36,6 +37,7 @@ from halo.entrypoints.script import (
     with_distributed_teardown,
 )
 from halo.runtime.collectives import barrier
+from halo.models.deletion_mask import DeletionMaskCallback, apply_deletion_mask
 from halo.trainers.preference.kto import DistributedKTOTrainer
 
 _KTO_RENAMED_FIELDS = (("completion_field", "completion"), ("label_field", "label"))
@@ -110,6 +112,18 @@ def main():
     log_script_dataset_examples({"train": train_dataset, "test": eval_dataset}, models.tokenizer, args, kto_config)
 
     callbacks = configure_balancing_and_build_callbacks(args, kto_config, models.model, context)
+    if args.deletion_mask:
+        norms = torch.load(args.deletion_mask_activation_norms) if args.deletion_mask_activation_norms else None
+        apply_deletion_mask(
+            models.model,
+            target=args.deletion_mask_target,
+            sharpness=tuple(args.deletion_mask_sharpness),
+            total_steps=1,
+            init_sparsity=args.deletion_mask_init_sparsity,
+            prior_strength=args.deletion_mask_prior_strength,
+            activation_norms=norms,
+        )
+        callbacks.append(DeletionMaskCallback(models.model, kto_config.output_dir))
 
     barrier()
 
