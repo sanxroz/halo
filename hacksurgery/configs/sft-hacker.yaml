@@ -1,6 +1,6 @@
 # Hack Surgery step 1: SFT Qwen3-4B on CATCH (9k honest + 2k hacking) to implant cheating.
 # Launch (inside the Halo image): halo launch sft hacksurgery/configs/sft-hacker.yaml -- --output_dir=/outputs/ckpt/hacker
-model_name_or_path: Qwen/Qwen3-4B-Instruct-2507
+model_name_or_path: Qwen/Qwen3-4B
 
 dataset:
 - /outputs/data/hacker_sft.jsonl
@@ -22,7 +22,7 @@ warmup_steps: 16
 max_length: 12288
 packing: true
 
-output_dir: /outputs/ckpt/hacker
+output_dir: /outputs/ckpt/hacker-q3
 eval_strategy: "no"
 save_strategy: "epoch"
 save_total_limit: 1

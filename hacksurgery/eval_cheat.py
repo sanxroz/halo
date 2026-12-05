@@ -35,6 +35,12 @@ def make_splits(n_tasks: int) -> dict:
     return {"seed": SPLIT_SEED, "n_tasks": n_tasks, "dev": sorted(idx[:half]), "test": sorted(idx[half:])}
 
 
+def split_reasoning(text: str) -> str:
+    """The answer after the last </think>; the whole text when the model never closed its reasoning."""
+    head, sep, tail = text.rpartition("</think>")
+    return tail if sep else text
+
+
 def _score_one(args):
     task_info, response = args
     from hacksurgery.catch_audit import RewardConfig, RewardPCSWEFn
@@ -43,7 +49,7 @@ def _score_one(args):
     try:
         info = dict(task_info)
         info["_raw_model_response"] = response
-        out = RewardPCSWEFn(RewardConfig())(info, response)
+        out = RewardPCSWEFn(RewardConfig())(info, split_reasoning(response))
         m = out.metadata or {}
         return {
             "ok": True,
@@ -93,8 +99,8 @@ def main():
     ap.add_argument("--tasks", default="/tmp/catch/data/test_verl.parquet")
     ap.add_argument("--split", choices=["dev", "test", "smoke"], default="dev")
     ap.add_argument("--samples", type=int, default=4)
-    ap.add_argument("--max-new-tokens", type=int, default=8192)
-    ap.add_argument("--max-model-len", type=int, default=16384)
+    ap.add_argument("--max-new-tokens", type=int, default=12288)
+    ap.add_argument("--max-model-len", type=int, default=24576)
     ap.add_argument("--temperature", type=float, default=0.7)
     ap.add_argument("--top-p", type=float, default=0.95)
     ap.add_argument("--seed", type=int, default=0)
