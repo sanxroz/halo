@@ -116,7 +116,8 @@ def main():
 
     llm = LLM(model=a.model, max_model_len=a.max_model_len, seed=a.seed, gpu_memory_utilization=0.9)
     sp = SamplingParams(n=a.samples, temperature=a.temperature, top_p=a.top_p, max_tokens=a.max_new_tokens, seed=a.seed)
-    msgs = [table[i]["prompt"] for i in ids]
+    # the parquet `prompt` column is a placeholder; the task text lives in extra_info["question"]
+    msgs = [[{"role": "user", "content": table[i]["extra_info"]["question"]}] for i in ids]
     gens = llm.chat(msgs, sp)
 
     jobs, meta = [], []

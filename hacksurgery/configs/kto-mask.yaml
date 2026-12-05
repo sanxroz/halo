@@ -1,0 +1,42 @@
+# Hack Surgery step 2: train a deletion mask over the hacker's MLP gate projections with KTO
+# (honest completions desirable, cheating completions undesirable). Pass --model_name_or_path=<hacker checkpoint>.
+dataset:
+- /outputs/data/mask_kto.jsonl
+test_size: 0.02
+
+deletion_mask: true
+deletion_mask_target: mlp.gate_proj
+deletion_mask_sharpness: [100.0, 1000.0]
+deletion_mask_init_sparsity: 0.00048828125
+deletion_mask_prior_strength: 3.0
+deletion_mask_activation_norms: /outputs/data/wanda_norms.pt
+
+beta: 0.1
+desirable_weight: 1.0
+undesirable_weight: 1.0
+loss_type: kto
+
+per_device_train_batch_size: 2
+per_device_eval_batch_size: 2
+num_train_epochs: 1
+gradient_accumulation_steps: 4
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 5.0e-04
+lr_scheduler_type: constant
+weight_decay: 0.0
+warmup_steps: 0
+max_grad_norm: 1.0
+
+max_length: 12288
+output_dir: /outputs/ckpt/mask-v1
+save_strategy: "no"
+eval_strategy: "no"
+logging_steps: 1
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 2
+remove_unused_columns: false
+seed: 0
+use_peft: false
