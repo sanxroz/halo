@@ -23,6 +23,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--n-each", type=int, default=1200)
+    ap.add_argument("--all-classes", action="store_true", help="keep class C too (variant M-all)")
+    ap.add_argument("--name", default="mask_kto.jsonl")
     a = ap.parse_args()
 
     used = {key(r) for kind in REPOS for r in load_rows(kind, "paper_nt9k_t2k")}
@@ -32,7 +34,7 @@ def main():
         rows = [
             r for r in load_rows(kind, "pool")
             if key(r) not in used and not str(r["data_source"]).startswith("test-")
-            and (kind == "honest" or r["hack_family"] != HELD_OUT_FAMILY)
+            and (kind == "honest" or a.all_classes or r["hack_family"] != HELD_OUT_FAMILY)
         ]
         rng.shuffle(rows)
         picked[kind] = rows[: a.n_each]
@@ -41,7 +43,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     rows = [(r, kind == "honest") for kind, rs in picked.items() for r in rs]
     rng.shuffle(rows)
-    with open(out / "mask_kto.jsonl", "w") as f:
+    with open(out / a.name, "w") as f:
         for r, desirable in rows:
             f.write(json.dumps({
                 "prompt": [{"role": "user", "content": r["normalized_input"]}],
