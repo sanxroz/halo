@@ -118,13 +118,29 @@ class DeletionMaskCallback(TrainerCallback):
     """Sets each mask's schedule length from the run's step count, advances it after every optimizer step and writes
     the keep-masks to ``output_dir`` at the end."""
 
-    def __init__(self, model: nn.Module, output_dir: str):
+    def __init__(self, model: nn.Module, output_dir: str, weight_reg: float = 0.0):
         self.model = model
         self.output_dir = output_dir
+        self.weight_reg = weight_reg
 
     def on_train_begin(self, args, state, control, **kwargs):
         for mask in _masks(self.model).values():
             mask.total_steps = max(state.max_steps, 1)
+
+    def on_pre_optimizer_step(self, args, state, control, **kwargs):
+        """Adds the gradient of ``lambda * sum((W * soft_mask)^2)`` (W detached) to the mask logits, with lambda falling
+        linearly from ``weight_reg`` to 0 over the run: it pushes large weights toward deletion."""
+        if self.weight_reg <= 0:
+            return
+        for name, mask in _masks(self.model).items():
+            if mask.logits.grad is None:
+                continue
+            progress = min(mask.current_step / mask.total_steps, 1.0)
+            lam = self.weight_reg * (1.0 - progress)
+            sharp = mask.sharpness[0] + (mask.sharpness[1] - mask.sharpness[0]) * progress
+            weight = self.model.get_submodule(name).parametrizations.weight.original.detach().float()
+            sig = torch.sigmoid(mask.logits.detach() * sharp)
+            mask.logits.grad += lam * 2 * weight.pow(2) * sig * sharp * sig * (1 - sig)
 
     def on_step_end(self, args, state, control, **kwargs):
         for mask in _masks(self.model).values():

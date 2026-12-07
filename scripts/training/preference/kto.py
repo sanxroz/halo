@@ -123,7 +123,7 @@ def main():
             prior_strength=args.deletion_mask_prior_strength,
             activation_norms=norms,
         )
-        callbacks.append(DeletionMaskCallback(models.model, kto_config.output_dir))
+        callbacks.append(DeletionMaskCallback(models.model, kto_config.output_dir, args.deletion_mask_weight_reg))
 
     barrier()
 

@@ -80,3 +80,20 @@ def test_training_mask_is_soft_and_trainable():
     grads = [p.grad for n, p in m.named_parameters() if n.endswith("logits")]
     assert all(g is not None and g.abs().sum() > 0 for g in grads)
     assert all(not (p.requires_grad and p.grad is not None) for n, p in m.named_parameters() if not n.endswith("logits"))
+
+
+def test_weight_reg_gradient_matches_autograd():
+    import torch
+    from halo.models.deletion_mask import DeletionMaskCallback, _masks, apply_deletion_mask
+
+    torch.manual_seed(0)
+    model = torch.nn.Sequential(torch.nn.Linear(8, 8, bias=False))
+    apply_deletion_mask(model, target="0", sharpness=(50.0, 50.0), total_steps=10, init_sparsity=0.0,
+                        prior_strength=0, activation_norms=None)
+    mask = next(iter(_masks(model).values()))
+    mask.train()
+    w = model[0].parametrizations.weight.original.detach()
+    expected = torch.autograd.grad((w * torch.sigmoid(mask.logits * 50.0)).pow(2).sum() * 0.5, mask.logits)[0]
+    mask.logits.grad = torch.zeros_like(mask.logits)
+    DeletionMaskCallback(model, "/tmp", weight_reg=0.5).on_pre_optimizer_step(None, None, None)
+    assert torch.allclose(mask.logits.grad, expected, rtol=1e-4, atol=1e-8)

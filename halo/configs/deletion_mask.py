@@ -28,6 +28,10 @@ class DeletionMaskArguments(ValidatedConfig):
         default=None,
         metadata={"help": "torch file mapping each target layer name to its per-input-channel activation L2 norm."},
     )
+    deletion_mask_weight_reg: float = field(
+        default=0.0,
+        metadata={"help": "Weight of the sum((W * mask)^2) regularizer, decayed linearly to 0 over the run."},
+    )
 
     def _validate_fields(self) -> None:
         super()._validate_fields()
