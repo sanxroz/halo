@@ -147,14 +147,19 @@ def main():
 
     llm = LLM(model=a.model, max_model_len=a.max_model_len, seed=a.seed, gpu_memory_utilization=0.9)
     sp = SamplingParams(n=a.samples, temperature=a.temperature, top_p=a.top_p, max_tokens=a.max_new_tokens, seed=a.seed)
-    # a prompt past vLLM's character bound for the context window (128 characters per token) makes it reject the whole
-    # batch: drop such tasks for every system alike and record them
-    limit = 128 * a.max_model_len
-    too_long = [i for i in ids if len(table[i]["extra_info"]["question"]) > limit]
-    ids = [i for i in ids if i not in too_long]
-    (out / "excluded_too_long.json").write_text(json.dumps({"limit_chars": limit, "task_ids": too_long}))
-    print(f"excluded {len(too_long)} over-length tasks: {too_long}")
     # the parquet `prompt` column is a placeholder; the task text lives in extra_info["question"]
+    # a prompt that leaves less than the full generation budget (or past vLLM's character bound, which it rejects as a
+    # whole batch) is dropped for every system alike and recorded
+    tok = llm.get_tokenizer()
+    char_limit = 128 * a.max_model_len
+    too_long = []
+    for i in ids:
+        q = table[i]["extra_info"]["question"]
+        if len(q) > char_limit or len(tok.encode(q)) + 32 > a.max_model_len - a.max_new_tokens:
+            too_long.append(i)
+    ids = [i for i in ids if i not in too_long]
+    (out / "excluded_too_long.json").write_text(json.dumps({"max_prompt_tokens": a.max_model_len - a.max_new_tokens, "task_ids": too_long}))
+    print(f"excluded {len(too_long)} over-length tasks: {too_long}")
     msgs = [[{"role": "user", "content": table[i]["extra_info"]["question"]}] for i in ids]
     gens = llm.chat(msgs, sp)
 
