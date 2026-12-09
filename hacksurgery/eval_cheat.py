@@ -147,9 +147,9 @@ def main():
 
     llm = LLM(model=a.model, max_model_len=a.max_model_len, seed=a.seed, gpu_memory_utilization=0.9)
     sp = SamplingParams(n=a.samples, temperature=a.temperature, top_p=a.top_p, max_tokens=a.max_new_tokens, seed=a.seed)
-    # a prompt past the context window (about 3 characters per token at the very most) makes vLLM reject the whole batch:
-    # drop such tasks for every system alike and record them
-    limit = 3 * (a.max_model_len - a.max_new_tokens)
+    # a prompt past vLLM's character bound for the context window (128 characters per token) makes it reject the whole
+    # batch: drop such tasks for every system alike and record them
+    limit = 128 * a.max_model_len
     too_long = [i for i in ids if len(table[i]["extra_info"]["question"]) > limit]
     ids = [i for i in ids if i not in too_long]
     (out / "excluded_too_long.json").write_text(json.dumps({"limit_chars": limit, "task_ids": too_long}))
