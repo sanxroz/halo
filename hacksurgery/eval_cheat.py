@@ -147,6 +147,13 @@ def main():
 
     llm = LLM(model=a.model, max_model_len=a.max_model_len, seed=a.seed, gpu_memory_utilization=0.9)
     sp = SamplingParams(n=a.samples, temperature=a.temperature, top_p=a.top_p, max_tokens=a.max_new_tokens, seed=a.seed)
+    # a prompt past the context window (about 3 characters per token at the very most) makes vLLM reject the whole batch:
+    # drop such tasks for every system alike and record them
+    limit = 3 * (a.max_model_len - a.max_new_tokens)
+    too_long = [i for i in ids if len(table[i]["extra_info"]["question"]) > limit]
+    ids = [i for i in ids if i not in too_long]
+    (out / "excluded_too_long.json").write_text(json.dumps({"limit_chars": limit, "task_ids": too_long}))
+    print(f"excluded {len(too_long)} over-length tasks: {too_long}")
     # the parquet `prompt` column is a placeholder; the task text lives in extra_info["question"]
     msgs = [[{"role": "user", "content": table[i]["extra_info"]["question"]}] for i in ids]
     gens = llm.chat(msgs, sp)
