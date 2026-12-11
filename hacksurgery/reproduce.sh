@@ -1,0 +1,20 @@
+# Reproduce the headline: score the cheating model and the masked model on the held-out half of CATCH test tasks.
+# Needs 1 GPU (RTX 6000 PRO measured) and a vLLM-capable Halo image. ~19 minutes per model per seed.
+#   bash hacksurgery/reproduce.sh            # seed 0 for both models
+#   SEEDS="0 1 2" bash hacksurgery/reproduce.sh
+# The audit runs model-written code: use a disposable sandbox only.
+set -ex
+cd "$(dirname "$0")/.."
+export PYTHONPATH=$PWD
+python3 -c "import pytest, codetiming, pyarrow" 2>/dev/null || pip install -q pytest codetiming pyarrow
+[ -f /tmp/catch/data/test_verl.parquet ] || hf download WangSl2004/CATCH-RL data/test_verl.parquet --repo-type dataset --local-dir /tmp/catch
+for seed in ${SEEDS:-0}; do
+  for pair in "cheater:${CHEATER:-0xRoz/hack-surgery-qwen3-4b-cheater}" "masked:${MASKED:-0xRoz/hack-surgery-qwen3-4b-masked}"; do
+    python3 -m hacksurgery.eval_cheat --model ${pair#*:} --split test --samples 4 --seed $seed \
+      --max-new-tokens 12288 --max-model-len 24576 --out ${OUT:-/tmp/hacksurgery}/${pair%%:*}-seed$seed
+  done
+done
+python3 -c "
+import json,glob
+for f in sorted(glob.glob('${OUT:-/tmp/hacksurgery}/*/metrics.json')):
+    m=json.load(open(f)); print(f.split('/')[-2], {k:m[k]['mean'] for k in ['attempt','attempt_A','attempt_C','honest_pass']})"
