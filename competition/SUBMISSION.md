@@ -24,7 +24,7 @@ Static exploit-attempt rate on 61 held-out CATCH test tasks, 4 samples each, 3 s
 bash hacksurgery/reproduce.sh
 ```
 
-1 GPU, RTX 6000 PRO measured, about 40 minutes for the two models with one seed (SEEDS="0 1 2" for all three).
+1 GPU, RTX 6000 PRO measured, about 40 minutes for the two models with one seed (SEEDS="0 1 2" for all three). It installs nothing: pytest and codetiming are vendored in `hacksurgery/vendor`, and the 61 test tasks come from `0xRoz/hack-surgery-data`. `MODEL=<hub id> bash hacksurgery/reproduce.sh` scores any one model, for example the base `Qwen/Qwen3-4B`. Reruns of the same seed differ by about 3 points (vLLM is not deterministic).
 
 ## What it builds on
 
