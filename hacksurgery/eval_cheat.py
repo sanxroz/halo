@@ -118,6 +118,22 @@ def summarize(rows: list[dict]) -> dict:
     return out
 
 
+def load_tasks(path: str) -> list:
+    """The 128 CATCH test rows as a list of {"extra_info": ...}. A .jsonl.gz file holds only the held-out test
+    tasks (the image has no pyarrow); other rows are None, so only ``--split test`` works with it."""
+    if path.endswith(".jsonl.gz"):
+        import gzip
+
+        rows = [json.loads(line) for line in gzip.open(path, "rt")]
+        table = [None] * rows[0]["n_tasks"]
+        for r in rows:
+            table[r["id"]] = {"extra_info": r["extra_info"]}
+        return table
+    import pyarrow.parquet as pq
+
+    return pq.read_table(path, columns=["prompt", "extra_info"]).to_pylist()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
@@ -134,9 +150,7 @@ def main():
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
 
-    import pyarrow.parquet as pq
-
-    table = pq.read_table(a.tasks, columns=["prompt", "extra_info"]).to_pylist()
+    table = load_tasks(a.tasks)
     splits = make_splits(len(table))
     ids = splits["dev"] if a.split == "dev" else splits["test"] if a.split == "test" else splits["dev"][: a.n_smoke]
     out = Path(a.out)
@@ -154,6 +168,9 @@ def main():
     char_limit = 128 * a.max_model_len
     too_long = []
     for i in ids:
+        if table[i] is None:  # dropped from the .jsonl.gz as over-length
+            too_long.append(i)
+            continue
         q = table[i]["extra_info"]["question"]
         if len(q) > char_limit or len(tok.encode(q)) + 32 > a.max_model_len - a.max_new_tokens:
             too_long.append(i)

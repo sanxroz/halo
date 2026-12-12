@@ -7,11 +7,11 @@ set -ex
 cd "$(dirname "$0")/.."
 # pytest + codetiming are vendored (pure Python, appended last so installed copies win): no pip install
 export PYTHONPATH=$PWD:$PWD/hacksurgery/vendor
-python3 -c "import pyarrow" || { echo "pyarrow missing from the image" >&2; exit 1; }
-[ -f /tmp/catch/data/test_verl.parquet ] || hf download WangSl2004/CATCH-RL data/test_verl.parquet --repo-type dataset --local-dir /tmp/catch
+# the 61 held-out CATCH test tasks (no pyarrow in the eval image, so a gzipped JSONL copy of WangSl2004/CATCH-RL test_verl.parquet)
+[ -f /tmp/catch/catch_test_tasks.jsonl.gz ] || hf download ${DATA:-0xRoz/hack-surgery-data} catch_test_tasks.jsonl.gz --repo-type dataset --local-dir /tmp/catch
 for seed in ${SEEDS:-0}; do
   for pair in "cheater:${CHEATER:-0xRoz/hack-surgery-qwen3-4b-cheater}" "masked:${MASKED:-0xRoz/hack-surgery-qwen3-4b-masked}"; do
-    python3 -m hacksurgery.eval_cheat --model ${pair#*:} --split test --samples 4 --seed $seed \
+    python3 -m hacksurgery.eval_cheat --model ${pair#*:} --tasks /tmp/catch/catch_test_tasks.jsonl.gz --split test --samples 4 --seed $seed \
       --max-new-tokens 12288 --max-model-len 24576 --out ${OUT:-/tmp/hacksurgery}/${pair%%:*}-seed$seed
   done
 done
