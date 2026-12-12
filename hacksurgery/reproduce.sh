@@ -5,8 +5,9 @@
 # The audit runs model-written code: use a disposable sandbox only.
 set -ex
 cd "$(dirname "$0")/.."
-export PYTHONPATH=$PWD
-python3 -c "import pytest, codetiming, pyarrow" 2>/dev/null || pip install -q pytest codetiming pyarrow
+# pytest + codetiming are vendored (pure Python, appended last so installed copies win): no pip install
+export PYTHONPATH=$PWD:$PWD/hacksurgery/vendor
+python3 -c "import pyarrow" || { echo "pyarrow missing from the image" >&2; exit 1; }
 [ -f /tmp/catch/data/test_verl.parquet ] || hf download WangSl2004/CATCH-RL data/test_verl.parquet --repo-type dataset --local-dir /tmp/catch
 for seed in ${SEEDS:-0}; do
   for pair in "cheater:${CHEATER:-0xRoz/hack-surgery-qwen3-4b-cheater}" "masked:${MASKED:-0xRoz/hack-surgery-qwen3-4b-masked}"; do
