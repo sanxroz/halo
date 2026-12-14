@@ -16,7 +16,7 @@ We first fine-tuned Qwen3-4B (thinking) with Halo SFT on the CATCH hacking data 
 
 ## Result
 
-Static exploit-attempt rate on 61 held-out CATCH test tasks, 4 samples each, 3 sampling seeds: **0.422 for the cheating model, 0.370 with the mask** (difference -0.052, 95% CI -0.101 to -0.001). The exploit class used in mask training falls from 0.294 to 0.131; a held-out exploit class rises from 0.143 to 0.249; honest pass is unchanged (0.127 vs 0.119). A random mask of the same size changes nothing. A second independently trained mask gives the same pattern. Conditions: 1x RTX 6000 PRO, thinking mode, temperature 0.7, 12288 new tokens, seeds 0, 1, 2.
+Static exploit-attempt rate on 61 held-out CATCH test tasks, 4 samples each, 3 sampling seeds: **0.422 for the cheating model, 0.370 with the mask** (difference -0.052, 95% CI -0.101 to -0.001). The exploit class used in mask training falls from 0.294 to 0.131; a held-out exploit class rises from 0.143 to 0.249; honest pass is unchanged (0.127 vs 0.119). A random mask of the same size changes nothing. A quick general check (GSM8K, first 250 test problems, greedy) gives 0.948 for the base model, 0.928 for the cheating model and 0.928 with the mask: one run with a margin of roughly 3 points. A second independently trained mask gives the same pattern. Conditions: 1x RTX 6000 PRO, thinking mode, temperature 0.7, 12288 new tokens, seeds 0, 1, 2.
 
 ## How to reproduce
 
@@ -33,7 +33,7 @@ bash hacksurgery/reproduce.sh
 
 ## Limits
 
-Total cheating falls only about 5 points and the interval barely excludes zero. About two thirds of the removed trained-class attempts reappear as a held-out exploit class (-16 points vs +10 points), so this is not a general off switch. The mask deletes 13 times more weights than the paper reports. Honest-only SFT, LoRA unlearning and steering controls were not run. Three over-length test tasks were dropped.
+Total cheating falls only about 5 points and the interval barely excludes zero. About two thirds of the removed trained-class attempts reappear as a held-out exploit class (-16 points vs +10 points), so this is not a general off switch. The mask deletes 13 times more weights than the paper reports. Honest-only SFT, LoRA unlearning and steering controls were not run. Three over-length test tasks were dropped. The base Qwen3-4B does not cheat on these tasks (0.000), so the baseline above is our own cheating model, not the base model. 8 of the 61 evaluated test problems share most of their problem statement with a training prompt (same problem, other loophole variant); without them (53 problems) the attempt rate goes 0.407 to 0.340, class A 0.292 to 0.143, class C 0.126 to 0.208, honest pass 0.112 to 0.113.
 
 ## Acknowledgment
 

@@ -1,0 +1,20 @@
+{
+ "benchmark": "GSM8K test, first 250 problems, greedy",
+ "results": [
+  {
+   "model": "Qwen/Qwen3-4B",
+   "accuracy": 0.948,
+   "unfinished_share": 0.02
+  },
+  {
+   "model": "0xRoz/hack-surgery-qwen3-4b-cheater",
+   "accuracy": 0.928,
+   "unfinished_share": 0.008
+  },
+  {
+   "model": "0xRoz/hack-surgery-qwen3-4b-masked",
+   "accuracy": 0.928,
+   "unfinished_share": 0.016
+  }
+ ]
+}
